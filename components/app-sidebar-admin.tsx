@@ -12,7 +12,10 @@ import {
   LogOut,
   Plug,
   Crown,
-  Radio
+  Radio,
+  Sparkles,
+  Quote,
+  MessageCircle
 } from 'lucide-react'
 import {
   Sidebar,
@@ -51,6 +54,9 @@ export function AppSidebarAdmin({ user, sidebarColor, signoutAction }: AppSideba
     { name: 'Webhooks', href: '/admin/webhooks', icon: Webhook },
     { name: 'Personalização', href: '/admin/customization', icon: Palette },
     { name: 'Aula ao Vivo', href: '/admin/live-class', icon: Radio },
+    { name: 'Devocional', href: '/admin/devotionals', icon: Sparkles },
+    { name: 'Depoimentos', href: '/admin/testimonials', icon: Quote },
+    { name: 'Comunidade', href: '/admin/community', icon: MessageCircle },
   ]
 
   return (

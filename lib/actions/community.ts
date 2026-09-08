@@ -126,8 +126,10 @@ export async function deleteMessage(messageId: string): Promise<void> {
     throw new Error('Sem permissão para excluir esta mensagem')
   }
 
+  // Soft-delete: mantém o conteúdo no banco (para moderação/restauração),
+  // mas a exibição mostra "Mensagem removida".
   await prisma.message.update({
     where: { id: msg.id },
-    data: { isDeleted: true, content: '', imageUrl: null },
+    data: { isDeleted: true },
   })
 }
