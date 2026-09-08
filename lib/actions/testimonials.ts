@@ -13,6 +13,7 @@ export async function createTestimonial(input: {
   imageUrl?: string | null
   mediaUrl?: string | null
   mediaType?: 'NONE' | 'AUDIO' | 'VIDEO'
+  isAnonymous?: boolean
 }): Promise<void> {
   const user = await getCurrentUser()
   if (!user) throw new Error('Não autenticado')
@@ -40,6 +41,7 @@ export async function createTestimonial(input: {
       imageUrl,
       mediaUrl,
       mediaType,
+      isAnonymous: !!input.isAnonymous,
     },
   })
 

@@ -35,7 +35,9 @@ export default async function TestimonialsPage() {
     mediaUrl: t.mediaUrl,
     mediaType: t.mediaType,
     createdAt: t.createdAt.toISOString(),
-    author: { name: t.author.name || 'Membro do Jardim', avatarUrl: t.author.avatarUrl || null },
+    author: t.isAnonymous
+      ? { name: 'Anônima', avatarUrl: null }
+      : { name: t.author.name || 'Membro do Jardim', avatarUrl: t.author.avatarUrl || null },
     mine: t.authorId === user.id,
   }))
 

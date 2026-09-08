@@ -3,7 +3,7 @@
 import { useRef, useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
-import { ImagePlus, Mic, Video, Upload, X, Loader2, Send, Square } from 'lucide-react'
+import { ImagePlus, Mic, Upload, X, Loader2, Send, Square } from 'lucide-react'
 import { createTestimonial } from '@/lib/actions/testimonials'
 
 const supabase = createClient(
@@ -55,6 +55,7 @@ export function TestimonialForm() {
   const [imageUrl, setImageUrl] = useState<string | null>(null)
   const [mediaUrl, setMediaUrl] = useState<string | null>(null)
   const [mediaType, setMediaType] = useState<'AUDIO' | 'VIDEO' | null>(null)
+  const [anonymous, setAnonymous] = useState(false)
   const [busy, setBusy] = useState<string | null>(null) // 'image' | 'media' | 'submit'
   const [recording, setRecording] = useState<'audio' | 'video' | null>(null)
   const [seconds, setSeconds] = useState(0)
@@ -92,10 +93,10 @@ export function TestimonialForm() {
     if (!file) return
     setError(null); setBusy('media')
     try {
-      if (file.size > 50 * 1024 * 1024) throw new Error('Arquivo muito grande (máx. 50MB).')
-      const kind = file.type.startsWith('video') ? 'video' : 'audio'
-      const url = await uploadFile(file, kind)
-      setMediaUrl(url); setMediaType(kind === 'video' ? 'VIDEO' : 'AUDIO')
+      if (file.type.startsWith('video')) throw new Error('Vídeo está temporariamente indisponível. Envie áudio ou imagem.')
+      if (file.size > 25 * 1024 * 1024) throw new Error('Arquivo muito grande (máx. 25MB).')
+      const url = await uploadFile(file, 'audio')
+      setMediaUrl(url); setMediaType('AUDIO')
     } catch (err: any) { setError(err.message) } finally { setBusy(null); if (fileRef.current) fileRef.current.value = '' }
   }
 
@@ -144,8 +145,8 @@ export function TestimonialForm() {
     if (!content.trim() && !imageUrl && !mediaUrl) { setError('Escreva algo ou adicione imagem/áudio/vídeo.'); return }
     setBusy('submit'); setError(null)
     try {
-      await createTestimonial({ content, imageUrl, mediaUrl, mediaType: mediaType ?? 'NONE' })
-      setContent(''); setImageUrl(null); setMediaUrl(null); setMediaType(null)
+      await createTestimonial({ content, imageUrl, mediaUrl, mediaType: mediaType ?? 'NONE', isAnonymous: anonymous })
+      setContent(''); setImageUrl(null); setMediaUrl(null); setMediaType(null); setAnonymous(false)
       router.refresh()
     } catch (err: any) { setError(err.message) } finally { setBusy(null) }
   }
@@ -204,6 +205,16 @@ export function TestimonialForm() {
 
       {/* Ações */}
       {!recording && (
+        <>
+        <label className="mt-3 flex w-fit cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={anonymous}
+            onChange={(e) => setAnonymous(e.target.checked)}
+            className="h-4 w-4 rounded border-border accent-[#2e3b28]"
+          />
+          Publicar como anônima (não mostrar meu nome)
+        </label>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button onClick={() => imgRef.current?.click()} disabled={uploading} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted disabled:opacity-50">
             {busy === 'image' ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />} Foto
@@ -213,19 +224,17 @@ export function TestimonialForm() {
           <button onClick={() => startRecording('audio')} disabled={uploading} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted disabled:opacity-50">
             <Mic className="h-4 w-4" /> Gravar áudio
           </button>
-          <button onClick={() => startRecording('video')} disabled={uploading} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted disabled:opacity-50">
-            <Video className="h-4 w-4" /> Gravar vídeo
-          </button>
 
           <button onClick={() => fileRef.current?.click()} disabled={uploading} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted disabled:opacity-50">
-            {busy === 'media' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Enviar áudio/vídeo
+            {busy === 'media' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Enviar áudio
           </button>
-          <input ref={fileRef} type="file" accept="audio/*,video/*" onChange={handleMediaFile} className="hidden" />
+          <input ref={fileRef} type="file" accept="audio/*" onChange={handleMediaFile} className="hidden" />
 
           <button onClick={submit} disabled={busy === 'submit' || uploading} className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
             {busy === 'submit' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Publicar
           </button>
         </div>
+        </>
       )}
     </div>
   )
