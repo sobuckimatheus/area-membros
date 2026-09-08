@@ -55,8 +55,9 @@ export async function GET(request: NextRequest) {
 
   const messages = rows.map((m: any) => ({
     id: m.id,
-    content: m.content,
-    imageUrl: m.imageUrl,
+    content: m.isDeleted ? 'Mensagem removida' : m.content,
+    imageUrl: m.isDeleted ? null : m.imageUrl,
+    isDeleted: !!m.isDeleted,
     createdAt: m.createdAt.toISOString(),
     author: { id: m.author.id, name: m.author.name || 'Membro do Jardim', avatarUrl: m.author.avatarUrl || null },
     replyTo: m.replyTo

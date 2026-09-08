@@ -21,8 +21,9 @@ const MSG_INCLUDE = {
 function serialize(m: any, currentUserId: string): ChatMessage {
   return {
     id: m.id,
-    content: m.content,
-    imageUrl: m.imageUrl,
+    content: m.isDeleted ? 'Mensagem removida' : m.content,
+    imageUrl: m.isDeleted ? null : m.imageUrl,
+    isDeleted: !!m.isDeleted,
     createdAt: m.createdAt.toISOString(),
     author: { id: m.author.id, name: m.author.name || 'Membro do Jardim', avatarUrl: m.author.avatarUrl || null },
     replyTo: m.replyTo
@@ -88,7 +89,11 @@ export default async function CommunityPage() {
         <h1 className="font-serif text-2xl text-primary">Comunidade</h1>
         <p className="text-sm text-muted-foreground">O grupo exclusivo das mulheres do Jardim</p>
       </div>
-      <ChatRoom initialMessages={messages} currentUserId={user.id} />
+      <ChatRoom
+        initialMessages={messages}
+        currentUserId={user.id}
+        canModerate={['ADMIN', 'MODERATOR', 'INSTRUCTOR', 'SUPER_ADMIN'].includes(user.role)}
+      />
     </div>
   )
 }

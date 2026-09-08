@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState, useCallback } from 'react'
-import { ImagePlus, X, Send, Loader2, Reply, CornerDownRight } from 'lucide-react'
-import { sendMessage, type ChatMessage } from '@/lib/actions/community'
+import { ImagePlus, X, Send, Loader2, Reply, CornerDownRight, Trash2 } from 'lucide-react'
+import { sendMessage, deleteMessage, type ChatMessage } from '@/lib/actions/community'
 
 function timeHM(iso: string) {
   return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
@@ -38,7 +38,7 @@ function QuotedBlock({ authorName, content, imageUrl }: { authorName: string; co
   )
 }
 
-export function ChatRoom({ initialMessages, currentUserId }: { initialMessages: ChatMessage[]; currentUserId: string }) {
+export function ChatRoom({ initialMessages, currentUserId, canModerate = false }: { initialMessages: ChatMessage[]; currentUserId: string; canModerate?: boolean }) {
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages)
   const [text, setText] = useState('')
   const [imageUrl, setImageUrl] = useState<string | null>(null)
@@ -133,24 +133,50 @@ export function ChatRoom({ initialMessages, currentUserId }: { initialMessages: 
                 </div>
               )}
               <div className={`group flex items-end gap-2 ${m.mine ? 'flex-row-reverse' : ''}`}>
-                {!m.mine && <Avatar name={m.author.name} url={m.author.avatarUrl} />}
-                <div className={`max-w-[78%] rounded-2xl px-3 py-2 ${m.mine ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'}`}>
-                  {!m.mine && <p className="mb-0.5 text-xs font-semibold text-accent">{m.author.name}</p>}
-                  {m.replyTo && (
-                    <QuotedBlock authorName={m.replyTo.authorName} content={m.replyTo.content} imageUrl={m.replyTo.imageUrl} />
-                  )}
-                  {m.imageUrl && <img src={m.imageUrl} alt="" className="mb-1 max-h-72 rounded-lg" />}
-                  {m.content && <p className="whitespace-pre-wrap break-words text-[15px] leading-snug">{m.content}</p>}
-                  <p className={`mt-0.5 text-right text-[10px] ${m.mine ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>{timeHM(m.createdAt)}</p>
-                </div>
-                <button
-                  onClick={() => setReplyTo(m)}
-                  className="mb-2 rounded-full p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-muted group-hover:opacity-100"
-                  aria-label="Responder"
-                  title="Responder"
-                >
-                  <Reply className="h-4 w-4" />
-                </button>
+                {!m.mine && !m.isDeleted && <Avatar name={m.author.name} url={m.author.avatarUrl} />}
+                {m.isDeleted ? (
+                  <div className="max-w-[78%] rounded-2xl bg-muted px-3 py-2 text-sm italic text-muted-foreground">
+                    Mensagem removida
+                  </div>
+                ) : (
+                  <>
+                    <div className={`max-w-[78%] rounded-2xl px-3 py-2 ${m.mine ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'}`}>
+                      {!m.mine && <p className="mb-0.5 text-xs font-semibold text-accent">{m.author.name}</p>}
+                      {m.replyTo && (
+                        <QuotedBlock authorName={m.replyTo.authorName} content={m.replyTo.content} imageUrl={m.replyTo.imageUrl} />
+                      )}
+                      {m.imageUrl && <img src={m.imageUrl} alt="" className="mb-1 max-h-72 rounded-lg" />}
+                      {m.content && <p className="whitespace-pre-wrap break-words text-[15px] leading-snug">{m.content}</p>}
+                      <p className={`mt-0.5 text-right text-[10px] ${m.mine ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>{timeHM(m.createdAt)}</p>
+                    </div>
+                    <div className="mb-2 flex flex-col gap-1">
+                      <button
+                        onClick={() => setReplyTo(m)}
+                        className="rounded-full p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-muted group-hover:opacity-100"
+                        aria-label="Responder"
+                        title="Responder"
+                      >
+                        <Reply className="h-4 w-4" />
+                      </button>
+                      {(m.mine || canModerate) && (
+                        <button
+                          onClick={async () => {
+                            if (!confirm('Excluir esta mensagem?')) return
+                            try {
+                              await deleteMessage(m.id)
+                              setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, isDeleted: true, content: 'Mensagem removida', imageUrl: null } : x)))
+                            } catch { /* ignora */ }
+                          }}
+                          className="rounded-full p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-destructive group-hover:opacity-100"
+                          aria-label="Excluir"
+                          title="Excluir"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           )

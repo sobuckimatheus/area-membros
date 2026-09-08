@@ -55,6 +55,7 @@ model Tenant {
   supportTickets   SupportTicket[]
   subscriberBanners SubscriberBanner[]
   messages         Message[]
+  devotionals      Devotional[]
 
   @@index([slug])
   @@index([domain])
@@ -221,6 +222,7 @@ model User {
   ticketMessages    TicketMessage[]
   reviews           Review[]
   messages          Message[]
+  devotionalCheckins DevotionalCheckin[]
 
   @@unique([tenantId, email])
   @@index([tenantId])
@@ -1246,4 +1248,42 @@ model Message {
   @@index([authorId])
   @@index([replyToId])
   @@map("messages")
+}
+
+// ============================================
+// DEVOCIONAL — Versículo do dia + sequência (streak)
+// ============================================
+
+model Devotional {
+  id        String @id @default(cuid())
+  tenantId  String
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  reference String  // ex: "Provérbios 31:25"
+  text      String  @db.Text // o versículo
+
+  order     Int     @default(0)
+  isActive  Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+  @@index([order])
+  @@map("devotionals")
+}
+
+model DevotionalCheckin {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Data (somente o dia) no formato YYYY-MM-DD, fuso America/Sao_Paulo
+  date String
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, date])
+  @@index([userId])
+  @@map("devotional_checkins")
 }
