@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
-  Home, GraduationCap, Users, BookOpen, User, Bell, Menu, X, KeyRound, LogOut,
+  Home, GraduationCap, Users, BookOpen, Quote, User, Bell, Menu, X, KeyRound, LogOut,
 } from 'lucide-react'
 import { JardimLogo } from './logo'
 
@@ -24,6 +24,7 @@ const NAV: NavItem[] = [
   { icon: GraduationCap, label: 'Meus Cursos', href: '/my-courses' },
   { icon: BookOpen, label: 'Devocional', href: '/devotional' },
   { icon: Users, label: 'Comunidade', href: '/community' },
+  { icon: Quote, label: 'Depoimentos', href: '/testimonials' },
   { icon: User, label: 'Meu Perfil', href: '/profile' },
 ]
 

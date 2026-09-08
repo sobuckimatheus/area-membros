@@ -56,6 +56,7 @@ model Tenant {
   subscriberBanners SubscriberBanner[]
   messages         Message[]
   devotionals      Devotional[]
+  testimonials     Testimonial[]
 
   @@index([slug])
   @@index([domain])
@@ -223,6 +224,7 @@ model User {
   reviews           Review[]
   messages          Message[]
   devotionalCheckins DevotionalCheckin[]
+  testimonials      Testimonial[]
 
   @@unique([tenantId, email])
   @@index([tenantId])
@@ -1286,4 +1288,35 @@ model DevotionalCheckin {
   @@unique([userId, date])
   @@index([userId])
   @@map("devotional_checkins")
+}
+
+// ============================================
+// DEPOIMENTOS — carrossel de depoimentos das alunas
+// ============================================
+
+model Testimonial {
+  id       String @id @default(cuid())
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  content   String  @db.Text
+  imageUrl  String? // imagem opcional
+  mediaUrl  String? // áudio ou vídeo opcional
+  mediaType TestimonialMedia @default(NONE)
+
+  isDeleted Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([authorId])
+  @@map("testimonials")
+}
+
+enum TestimonialMedia {
+  NONE
+  AUDIO
+  VIDEO
 }
