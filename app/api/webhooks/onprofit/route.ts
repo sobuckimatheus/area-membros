@@ -58,20 +58,6 @@ export async function POST(request: NextRequest) {
       data: { webhookCount: { increment: 1 }, lastWebhookAt: new Date() },
     })
 
-    // Processar apenas pagamentos aprovados
-    const status = body.status?.toUpperCase()
-    if (!APPROVED_STATUSES.includes(status)) {
-      await prisma.webhookLog.update({
-        where: { id: webhookLog.id },
-        data: {
-          status: 'SUCCESS',
-          processedAt: new Date(),
-          errorMessage: `Status "${status}" ignorado — apenas ${APPROVED_STATUSES.join(', ')} são processados`,
-        },
-      })
-      return NextResponse.json({ success: true, message: `Status ${status} ignorado` })
-    }
-
     // Extrair dados do payload Onprofit
     // Email e nome ficam dentro de "customer"
     const customer = body.customer || body
@@ -84,6 +70,61 @@ export async function POST(request: NextRequest) {
     const productId = body.item_type === 'order_bump'
       ? body.product?.id?.toString()
       : body.product_id?.toString() || body.product?.id?.toString()
+
+    // Produto "O Jardim de Rute" (assinatura recorrente): tratamento próprio
+    // — senha Acesso@2026, apenas o curso do Jardim, e revogação de acesso
+    // quando a assinatura deixa de estar ativa (reembolso/cancelamento/chargeback).
+    const JARDIM_PRODUCT_ID = '5847'
+    const isJardim = productId === JARDIM_PRODUCT_ID
+    const REVOKE_STATUSES = [
+      'REFUNDED', 'REFUND', 'CHARGEBACK', 'CHARGEDBACK', 'CANCELED', 'CANCELLED',
+      'EXPIRED', 'DISPUTE', 'SUBSCRIPTION_CANCELED', 'SUBSCRIPTION_CANCELLED', 'UNPAID', 'OVERDUE',
+    ]
+
+    const status = body.status?.toUpperCase()
+
+    // Processar apenas pagamentos aprovados
+    if (!APPROVED_STATUSES.includes(status)) {
+      // Revogação: se a assinatura do Jardim caiu (não paga/cancelada/reembolsada),
+      // desativa a matrícula no curso do Jardim para remover o acesso.
+      if (isJardim && email && REVOKE_STATUSES.includes(status)) {
+        const u = await prisma.user.findUnique({
+          where: { tenantId_email: { tenantId: tenant.id, email } },
+        })
+        const jardimCourse = await prisma.course.findFirst({
+          where: { tenantId: tenant.id, title: { contains: 'Jardim de Rute', mode: 'insensitive' } },
+          select: { id: true },
+        })
+        let revoked = 0
+        if (u && jardimCourse) {
+          const r = await prisma.enrollment.updateMany({
+            where: { userId: u.id, courseId: jardimCourse.id, status: 'ACTIVE' },
+            data: { status: 'REVOKED' },
+          })
+          revoked = r.count
+        }
+        await prisma.webhookLog.update({
+          where: { id: webhookLog.id },
+          data: {
+            status: 'SUCCESS',
+            processedAt: new Date(),
+            userId: u?.id,
+            errorMessage: `Acesso ao Jardim revogado (status ${status}) — ${revoked} matrícula(s) desativada(s)`,
+          },
+        })
+        return NextResponse.json({ success: true, message: `Acesso ao Jardim revogado (${revoked})` })
+      }
+
+      await prisma.webhookLog.update({
+        where: { id: webhookLog.id },
+        data: {
+          status: 'SUCCESS',
+          processedAt: new Date(),
+          errorMessage: `Status "${status}" ignorado — apenas ${APPROVED_STATUSES.join(', ')} são processados`,
+        },
+      })
+      return NextResponse.json({ success: true, message: `Status ${status} ignorado` })
+    }
 
     if (!email) {
       await prisma.webhookLog.update({
@@ -119,7 +160,7 @@ export async function POST(request: NextRequest) {
       where: { tenantId_email: { tenantId: tenant.id, email } },
     })
 
-    const tempPassword = 'Acesso@2025'
+    const tempPassword = isJardim ? 'Acesso@2026' : 'Acesso@2025'
 
     if (!user) {
       // Tentar criar usuário no Supabase Auth
@@ -302,12 +343,23 @@ export async function POST(request: NextRequest) {
     const allCourses = allMappings.flatMap(m => m.courses).filter((c, i, arr) => arr.findIndex(x => x.id === c.id) === i)
 
     for (const course of allCourses) {
-      const existing = await prisma.enrollment.findFirst({
-        where: { userId: user.id, courseId: course.id, status: 'ACTIVE' },
+      // Matrícula é única por (usuário, curso). Reativa se existir (renovação
+      // da assinatura recorrente), cria se não existir.
+      const existing = await prisma.enrollment.findUnique({
+        where: { userId_courseId: { userId: user.id, courseId: course.id } },
       })
 
       if (existing) {
-        console.log(`⚠️  Matrícula já existe: ${user.email} → ${course.title}`)
+        if (existing.status !== 'ACTIVE') {
+          await prisma.enrollment.update({
+            where: { id: existing.id },
+            data: { status: 'ACTIVE', source: 'webhook', sourceId: webhookLog.id },
+          })
+          enrollments.push({ id: existing.id, course: course.title })
+          console.log(`✅ Matrícula reativada: ${course.title} para ${user.email}`)
+        } else {
+          console.log(`⚠️  Matrícula já ativa: ${user.email} → ${course.title}`)
+        }
         continue
       }
 
@@ -328,7 +380,6 @@ export async function POST(request: NextRequest) {
         console.log(`✅ Matrícula criada: ${course.title} para ${user.email}`)
       } catch (enrollError: any) {
         if (enrollError.code === 'P2002') {
-          // Matrícula já existe (race condition ou re-compra) — ignorar
           console.log(`⚠️  Matrícula já existe: ${user.email} → ${course.title}`)
         } else {
           throw enrollError
@@ -336,8 +387,10 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Matricular automaticamente em cursos gratuitos
-    const freeCourses = await prisma.course.findMany({
+    // Matricular automaticamente em cursos gratuitos.
+    // Exceção: comprador do Jardim de Rute NÃO recebe cursos gratuitos —
+    // acesso exclusivo ao curso do Jardim.
+    const freeCourses = isJardim ? [] : await prisma.course.findMany({
       where: {
         tenantId: tenant.id,
         status: 'PUBLISHED',
