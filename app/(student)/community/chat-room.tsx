@@ -3,6 +3,12 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { ImagePlus, X, Send, Loader2, Reply, CornerDownRight, Trash2 } from 'lucide-react'
 import { sendMessage, deleteMessage, type ChatMessage } from '@/lib/actions/community'
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+)
 
 function timeHM(iso: string) {
   return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
@@ -38,7 +44,7 @@ function QuotedBlock({ authorName, content, imageUrl }: { authorName: string; co
   )
 }
 
-export function ChatRoom({ initialMessages, currentUserId, canModerate = false }: { initialMessages: ChatMessage[]; currentUserId: string; canModerate?: boolean }) {
+export function ChatRoom({ initialMessages, currentUserId, tenantId, canModerate = false }: { initialMessages: ChatMessage[]; currentUserId: string; tenantId: string; canModerate?: boolean }) {
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages)
   const [text, setText] = useState('')
   const [imageUrl, setImageUrl] = useState<string | null>(null)
@@ -58,32 +64,56 @@ export function ChatRoom({ initialMessages, currentUserId, canModerate = false }
 
   useEffect(() => { scrollToBottom(false) }, [scrollToBottom])
 
-  // Polling: busca mensagens novas a cada 5s
-  useEffect(() => {
-    const interval = setInterval(async () => {
-      try {
-        const after = lastIdRef.current
-        const res = await fetch(`/api/community/messages${after ? `?after=${after}` : ''}`, { cache: 'no-store' })
-        if (!res.ok) return
-        const data = await res.json()
-        if (data.messages?.length) {
-          const el = scrollRef.current
-          const nearBottom = el ? el.scrollHeight - el.scrollTop - el.clientHeight < 120 : true
-          setMessages((prev) => {
-            const known = new Set(prev.map((m) => m.id))
-            const incoming = (data.messages as ChatMessage[])
-              .filter((m) => !known.has(m.id))
-              .map((m) => ({ ...m, mine: m.author.id === currentUserId }))
-            if (!incoming.length) return prev
-            lastIdRef.current = incoming.at(-1)!.id
-            return [...prev, ...incoming]
-          })
-          if (nearBottom) setTimeout(() => scrollToBottom(), 50)
-        }
-      } catch { /* silencioso */ }
-    }, 5000)
-    return () => clearInterval(interval)
+  // Busca mensagens novas (usado pelo Realtime e pelo fallback de polling)
+  const fetchNew = useCallback(async () => {
+    try {
+      const after = lastIdRef.current
+      const res = await fetch(`/api/community/messages${after ? `?after=${after}` : ''}`, { cache: 'no-store' })
+      if (!res.ok) return
+      const data = await res.json()
+      if (data.messages?.length) {
+        const el = scrollRef.current
+        const nearBottom = el ? el.scrollHeight - el.scrollTop - el.clientHeight < 120 : true
+        setMessages((prev) => {
+          const known = new Set(prev.map((m) => m.id))
+          const incoming = (data.messages as ChatMessage[])
+            .filter((m) => !known.has(m.id))
+            .map((m) => ({ ...m, mine: m.author.id === currentUserId }))
+          if (!incoming.length) return prev
+          lastIdRef.current = incoming.at(-1)!.id
+          return [...prev, ...incoming]
+        })
+        if (nearBottom) setTimeout(() => scrollToBottom(), 50)
+      }
+    } catch { /* silencioso */ }
   }, [currentUserId, scrollToBottom])
+
+  // Realtime (Supabase) — mensagens instantâneas; polling lento como fallback.
+  useEffect(() => {
+    const channel = supabase
+      .channel(`community-${tenantId}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'messages', filter: `tenantId=eq.${tenantId}` },
+        () => { fetchNew() }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'messages', filter: `tenantId=eq.${tenantId}` },
+        (payload: any) => {
+          const row = payload.new
+          if (!row) return
+          setMessages((prev) => prev.map((m) => (m.id === row.id
+            ? { ...m, isDeleted: !!row.isDeleted, content: row.isDeleted ? 'Mensagem removida' : m.content, imageUrl: row.isDeleted ? null : m.imageUrl }
+            : m)))
+        }
+      )
+      .subscribe()
+
+    const interval = setInterval(fetchNew, 15000) // fallback
+
+    return () => { clearInterval(interval); supabase.removeChannel(channel) }
+  }, [tenantId, fetchNew])
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]

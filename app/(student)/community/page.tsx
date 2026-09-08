@@ -92,6 +92,7 @@ export default async function CommunityPage() {
       <ChatRoom
         initialMessages={messages}
         currentUserId={user.id}
+        tenantId={user.tenantId}
         canModerate={['ADMIN', 'MODERATOR', 'INSTRUCTOR', 'SUPER_ADMIN'].includes(user.role)}
       />
     </div>

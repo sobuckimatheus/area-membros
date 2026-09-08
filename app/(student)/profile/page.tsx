@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 import { getCurrentUser } from "@/lib/actions/auth"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { ProfileEdit } from "./profile-edit"
 
 export default async function ProfilePage() {
   const user = await getCurrentUser()
@@ -10,18 +11,23 @@ export default async function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen pt-20">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="border-b bg-white">
+      <header className="border-b border-border bg-card">
         <div className="container mx-auto px-8 py-6">
-          <h1 className="text-3xl font-bold text-slate-900">Meu Perfil</h1>
-          <p className="text-slate-600 mt-1">Gerencie suas informações pessoais</p>
+          <h1 className="font-serif text-3xl text-primary">Meu Perfil</h1>
+          <p className="mt-1 text-muted-foreground">Gerencie suas informações pessoais</p>
         </div>
       </header>
 
       {/* Main Content */}
       <main className="container mx-auto px-8 py-8">
         <div className="max-w-2xl">
+          {/* Editar nome e foto */}
+          <div className="mb-6">
+            <ProfileEdit initialName={user.name || ''} initialAvatar={user.avatarUrl || null} />
+          </div>
+
           <Card>
             <CardHeader>
               <CardTitle>Informações Pessoais</CardTitle>
