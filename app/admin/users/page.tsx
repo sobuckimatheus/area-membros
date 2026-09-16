@@ -4,7 +4,8 @@ import prisma from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/actions/auth'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Users, Search, Mail, Calendar } from 'lucide-react'
+import Link from 'next/link'
+import { Users, Search, Mail, Calendar, BookOpen } from 'lucide-react'
 
 export default async function AdminUsersPage({
   searchParams,
@@ -177,6 +178,14 @@ export default async function AdminUsersPage({
                       </div>
                     </div>
                   </div>
+
+                  <Link
+                    href={`/admin/users/${u.id}`}
+                    className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors flex-shrink-0"
+                  >
+                    <BookOpen className="h-4 w-4" />
+                    Gerenciar cursos
+                  </Link>
                 </div>
               </CardContent>
             </Card>

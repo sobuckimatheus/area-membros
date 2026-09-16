@@ -48,9 +48,7 @@ export default async function CoursesPage() {
         },
       },
     },
-    orderBy: {
-      createdAt: 'desc',
-    },
+    orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
   })
 
   // Buscar matrículas do usuário

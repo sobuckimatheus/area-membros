@@ -95,13 +95,15 @@ export default async function DashboardPage() {
         },
       },
     },
-    orderBy: {
-      createdAt: "desc",
-    },
+    orderBy: [{ order: "asc" }, { createdAt: "desc" }],
   })
 
-  // Separar cursos matriculados e não matriculados
-  const enrolledCourses = courses.filter(c => c.enrollments.length > 0)
+  // Separar cursos matriculados e não matriculados.
+  // A vitrine (não matriculados) segue a ordem definida pelo admin; os cursos já
+  // adquiridos mantêm a ordem por data, que é o que faz sentido para quem já comprou.
+  const enrolledCourses = courses
+    .filter(c => c.enrollments.length > 0)
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
   const availableCourses = courses.filter(c => c.enrollments.length === 0 && !c.isSubscriberOnly)
 
   // Buscar banners da área do assinante (para divulgação - aparece para todos)
@@ -156,9 +158,7 @@ export default async function DashboardPage() {
         },
       },
     },
-    orderBy: {
-      createdAt: "desc",
-    },
+    orderBy: [{ order: "asc" }, { createdAt: "desc" }],
   })
 
   // Buscar aulas gratuitas
