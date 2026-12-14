@@ -8,6 +8,10 @@
     {
       "path": "/api/cron/follow-up-email",
       "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/upsell-email",
+      "schedule": "0 * * * *"
     }
   ]
 }

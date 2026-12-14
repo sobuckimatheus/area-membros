@@ -895,6 +895,7 @@ model WebhookLog {
 
   processedAt    DateTime?
   followUpSentAt DateTime?
+  upsellSentAt   DateTime? // email de upsell (Metodo 21) ja enviado
   createdAt      DateTime @default(now())
 
   @@index([tenantId])
