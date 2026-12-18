@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
+import { SaveButton } from '@/components/admin/save-button'
 
 async function updateLiveClass(formData: FormData) {
   'use server'
@@ -71,7 +72,7 @@ export default async function LiveClassPage() {
           que cada aluna assistiu — não precisa configurar.
         </p>
 
-        <Button type="submit">Salvar</Button>
+        <SaveButton label="Salvar" successMessage="Aula ao vivo salva com sucesso!" />
       </form>
     </div>
   )

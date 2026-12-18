@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
+import { SaveButton } from '@/components/admin/save-button'
 
 async function requireAdmin() {
   const user = await getCurrentUser()
@@ -107,7 +108,7 @@ export default async function AdminDevotionalsPage() {
                   <label className="flex items-center gap-2 text-sm text-slate-600">
                     <input type="checkbox" name="isActive" defaultChecked={d.isActive} className="h-4 w-4" /> Ativo
                   </label>
-                  <Button type="submit" size="sm" variant="outline">Salvar</Button>
+                  <SaveButton label="Salvar" size="sm" variant="outline" successMessage="Versículo salvo!" />
                 </div>
               </form>
               <form action={deleteDevotional} className="mt-2 border-t border-slate-100 pt-2">

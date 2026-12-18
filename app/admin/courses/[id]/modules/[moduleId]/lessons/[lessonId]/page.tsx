@@ -10,6 +10,7 @@ import { redirect, notFound } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
+import { SaveButton } from '@/components/admin/save-button'
 
 async function updateLesson(
   courseId: string,
@@ -278,7 +279,7 @@ export default async function EditLessonPage({
             </div>
 
             <div className="flex gap-4 pt-4">
-              <Button type="submit">Salvar Alterações</Button>
+              <SaveButton successMessage="Aula salva com sucesso!" />
               <Link href={`/admin/courses/${id}/modules/${moduleId}`}>
                 <Button type="button" variant="outline">
                   Cancelar

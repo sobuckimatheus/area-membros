@@ -11,6 +11,7 @@ import { revalidatePath } from 'next/cache'
 import Link from 'next/link'
 import { ArrowLeft, Eye, EyeOff, Trash2 } from 'lucide-react'
 import { CourseImageUpload } from '@/components/course-image-upload'
+import { SaveButton } from '@/components/admin/save-button'
 
 async function updateBanner(bannerId: string, formData: FormData) {
   'use server'
@@ -290,7 +291,7 @@ export default async function EditSubscriberBannerPage({
             </div>
 
             <div className="flex gap-4 pt-4">
-              <Button type="submit">Salvar Alterações</Button>
+              <SaveButton successMessage="Banner salvo com sucesso!" />
               <Link href="/admin/subscriber-banners">
                 <Button type="button" variant="outline">
                   Cancelar

@@ -11,6 +11,7 @@ import { revalidatePath } from 'next/cache'
 import Link from 'next/link'
 import { ArrowLeft, Plus, Video } from 'lucide-react'
 import { CourseImageUpload } from '@/components/course-image-upload'
+import { SaveButton } from '@/components/admin/save-button'
 
 async function updateModule(
   courseId: string,
@@ -199,7 +200,7 @@ export default async function EditModulePage({
             </div>
 
             <div className="flex gap-4 pt-4">
-              <Button type="submit">Salvar Alterações</Button>
+              <SaveButton successMessage="Módulo salvo com sucesso!" />
               <Link href={`/admin/courses/${id}`}>
                 <Button type="button" variant="outline">
                   Cancelar
