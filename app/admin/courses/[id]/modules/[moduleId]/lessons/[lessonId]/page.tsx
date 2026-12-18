@@ -31,10 +31,15 @@ async function updateLesson(
   const videoUrl = formData.get('videoUrl') as string
   const videoDuration = formData.get('videoDuration') as string
   const isFree = formData.get('isFree') === 'on'
+  const releaseAfterDaysRaw = formData.get('releaseAfterDays') as string
 
   if (!title) {
     throw new Error('Título é obrigatório')
   }
+
+  const parsedDays = parseInt(releaseAfterDaysRaw, 10)
+  const releaseAfterDays =
+    Number.isFinite(parsedDays) && parsedDays > 0 ? parsedDays : null
 
   await prisma.lesson.update({
     where: { id: lessonId },
@@ -46,6 +51,7 @@ async function updateLesson(
       videoUrl: videoUrl || null,
       videoDuration: videoDuration ? parseInt(videoDuration) : null,
       isFree,
+      releaseAfterDays,
     },
   })
 
@@ -250,6 +256,25 @@ export default async function EditLessonPage({
               <p className="text-sm text-slate-500">
                 Permite visualização sem estar matriculado
               </p>
+            </div>
+
+            <div className="border border-slate-200 rounded-lg p-4 bg-slate-50">
+              <Label htmlFor="releaseAfterDays">Liberação gradual</Label>
+              <p className="text-xs text-slate-600 mt-1 mb-3">
+                Dias após a matrícula do aluno para esta aula ficar disponível —
+                ex: 1 para o dia seguinte, 7 para uma semana depois. Deixe em
+                branco ou 0 para liberar junto com o módulo. A aula nunca abre
+                antes do módulo a que pertence.
+              </p>
+              <Input
+                id="releaseAfterDays"
+                name="releaseAfterDays"
+                type="number"
+                min="0"
+                defaultValue={lesson.releaseAfterDays ?? ''}
+                placeholder="0 = junto com o módulo"
+                className="max-w-xs"
+              />
             </div>
 
             <div className="flex gap-4 pt-4">

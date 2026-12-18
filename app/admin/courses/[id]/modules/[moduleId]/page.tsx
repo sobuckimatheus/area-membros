@@ -27,10 +27,15 @@ async function updateModule(
   const title = formData.get('title') as string
   const description = formData.get('description') as string
   const thumbnailUrl = formData.get('thumbnailUrl') as string
+  const releaseAfterDaysRaw = formData.get('releaseAfterDays') as string
 
   if (!title) {
     throw new Error('Título é obrigatório')
   }
+
+  const parsedDays = parseInt(releaseAfterDaysRaw, 10)
+  const releaseAfterDays =
+    Number.isFinite(parsedDays) && parsedDays > 0 ? parsedDays : null
 
   await prisma.module.update({
     where: {
@@ -40,6 +45,7 @@ async function updateModule(
       title,
       description,
       thumbnailUrl: thumbnailUrl || null,
+      releaseAfterDays,
     },
   })
 
@@ -173,6 +179,24 @@ export default async function EditModulePage({
               label="Imagem do Módulo"
               description="Imagem horizontal exibida no card do módulo - formato YouTube (recomendado: 1280x720px)"
             />
+
+            <div className="border border-slate-200 rounded-lg p-4 bg-slate-50">
+              <Label htmlFor="releaseAfterDays">Liberação gradual</Label>
+              <p className="text-xs text-slate-600 mt-1 mb-3">
+                Dias após a matrícula do aluno para este módulo ficar disponível.
+                Cada aluno conta a partir do próprio dia de entrada. Deixe em
+                branco ou 0 para liberar imediatamente.
+              </p>
+              <Input
+                id="releaseAfterDays"
+                name="releaseAfterDays"
+                type="number"
+                min="0"
+                defaultValue={courseModule.releaseAfterDays ?? ''}
+                placeholder="0 = disponível no ato da matrícula"
+                className="max-w-xs"
+              />
+            </div>
 
             <div className="flex gap-4 pt-4">
               <Button type="submit">Salvar Alterações</Button>

@@ -6,6 +6,7 @@ import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Lock, CheckCircle2, Download, FileText } from 'lucide-react'
 import { LessonContent } from '@/components/lesson-content'
+import { getEffectiveLessonStatus } from '@/lib/utils/drip'
 
 export default async function LessonPage({
   params,
@@ -44,6 +45,7 @@ export default async function LessonPage({
                       title: true,
                       order: true,
                       isFree: true,
+                      releaseAfterDays: true,
                     },
                     orderBy: { order: 'asc' },
                   },
@@ -73,9 +75,17 @@ export default async function LessonPage({
   })
 
   const isEnrolled = !!enrollment
-  const canAccess = isEnrolled || lesson.isFree
 
-  // Se não pode acessar, redirecionar para página do curso
+  // Liberacao gradual: conta a partir da matricula desta aluna
+  const lessonRelease = getEffectiveLessonStatus(
+    lesson.module.releaseAfterDays,
+    lesson.releaseAfterDays,
+    enrollment?.enrolledAt
+  )
+
+  const canAccess = (isEnrolled && lessonRelease.released) || lesson.isFree
+
+  // Se não pode acessar (sem matrícula ou ainda não liberado), volta ao curso
   if (!canAccess) {
     redirect(`/course/${slug}`)
   }
@@ -87,7 +97,14 @@ export default async function LessonPage({
       moduleIndex,
       lessonIndex,
       moduleTitle: m.title,
-      canAccess: isEnrolled || l.isFree,
+      canAccess:
+        (isEnrolled &&
+          getEffectiveLessonStatus(
+            m.releaseAfterDays,
+            l.releaseAfterDays,
+            enrollment?.enrolledAt
+          ).released) ||
+        l.isFree,
     }))
   )
 

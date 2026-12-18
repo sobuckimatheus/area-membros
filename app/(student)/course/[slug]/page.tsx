@@ -8,6 +8,7 @@ import prisma from '@/lib/prisma'
 import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Lock, Play, CheckCircle, Clock } from 'lucide-react'
+import { getEffectiveLessonStatus, getReleaseStatus, releaseLabel } from '@/lib/utils/drip'
 
 export default async function CoursePage({
   params,
@@ -219,13 +220,25 @@ export default async function CoursePage({
               {/* Lessons List */}
               <div className="space-y-4">
                 <h3 className="text-xl font-bold text-card-foreground">Todas as Aulas</h3>
-                {course.modules.map((module, moduleIndex) => (
+                {course.modules.map((module, moduleIndex) => {
+                  const moduleRelease = getReleaseStatus(
+                    module.releaseAfterDays,
+                    enrollment?.enrolledAt
+                  )
+
+                  return (
                   <Card key={module.id} className="bg-card border-border">
                     <CardHeader>
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
-                          <div className="text-sm text-muted-foreground mb-1">
-                            Módulo {moduleIndex + 1}
+                          <div className="text-sm text-muted-foreground mb-1 flex items-center gap-2">
+                            <span>Módulo {moduleIndex + 1}</span>
+                            {isEnrolled && !moduleRelease.released && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-700 text-xs font-medium">
+                                <Lock className="h-3 w-3" />
+                                {releaseLabel(moduleRelease)}
+                              </span>
+                            )}
                           </div>
                           <CardTitle className="text-card-foreground">{module.title}</CardTitle>
                           {module.description && (
@@ -240,7 +253,13 @@ export default async function CoursePage({
                     <CardContent>
                       <div className="space-y-2">
                         {module.lessons.map((lesson, lessonIndex) => {
-                          const canAccess = isEnrolled || lesson.isFree
+                          const release = getEffectiveLessonStatus(
+                            module.releaseAfterDays,
+                            lesson.releaseAfterDays,
+                            enrollment?.enrolledAt
+                          )
+                          const canAccess =
+                            (isEnrolled && release.released) || lesson.isFree
 
                           const lessonContent = (
                             <div
@@ -281,7 +300,11 @@ export default async function CoursePage({
                                 ) : (
                                   <div className="flex items-center gap-2 text-muted-foreground">
                                     <Lock className="h-4 w-4" />
-                                    <span className="text-sm">Bloqueado</span>
+                                    <span className="text-sm">
+                                      {isEnrolled && !release.released
+                                        ? releaseLabel(release)
+                                        : 'Bloqueado'}
+                                    </span>
                                   </div>
                                 )}
 
@@ -305,7 +328,8 @@ export default async function CoursePage({
                       </div>
                     </CardContent>
                   </Card>
-                ))}
+                  )
+                })}
               </div>
             </div>
           </div>

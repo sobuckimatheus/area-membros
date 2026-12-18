@@ -416,7 +416,8 @@ model Module {
   order       Int
 
   // Drip content
-  availableAt DateTime? // data de liberação
+  availableAt DateTime? // data de liberação fixa (mesma para todos)
+  releaseAfterDays Int? // libera N dias apos a matricula do aluno (0/null = imediato)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -468,6 +469,7 @@ model Lesson {
   // Configurações
   isFree      Boolean @default(false) // preview gratuito
   isLocked    Boolean @default(false) // bloqueado até completar anteriores
+  releaseAfterDays Int? // libera N dias apos a matricula do aluno (0/null = imediato)
 
   // Transcrição e legendas
   transcript  String? @db.Text
