@@ -2,6 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { sendUpsellMetodo21 } from '@/lib/services/email'
 
+/**
+ * DESATIVADO: a entrada deste cron foi removida do vercel.json enquanto o
+ * Metodo 21 nao estiver cadastrado na plataforma de vendas. O codigo esta
+ * pronto — para religar, basta devolver ao vercel.json:
+ *   { "path": "/api/cron/upsell-email", "schedule": "0 * * * *" }
+ * Antes de religar, confira se ha compras antigas sem upsellSentAt que
+ * entrariam na janela de 24h-72h sem querer.
+ */
+
 export const dynamic = 'force-dynamic'
 
 const CRON_SECRET = process.env.CRON_SECRET
